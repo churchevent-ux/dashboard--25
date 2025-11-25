@@ -4,6 +4,8 @@ import { db } from "../firebase";
 import { Html5QrcodeScanner } from "html5-qrcode";
 import { sendPaymentEmail } from "../utils/email";
 
+
+
 const Payment = () => {
   const [users, setUsers] = useState([]);
   const [filteredUsers, setFilteredUsers] = useState([]);
@@ -13,6 +15,8 @@ const Payment = () => {
   const [showPopup, setShowPopup] = useState(false);
   const [scannerActive, setScannerActive] = useState(false);
   const [scanner, setScanner] = useState(null);
+  // Sidebar state
+  const [sidebarView, setSidebarView] = useState("none"); // 'none', 'today', 'all'
 
   useEffect(() => {
     fetchUsers();
@@ -145,128 +149,176 @@ const Payment = () => {
   };
 
   return (
-    <div style={styles.container}>
-      <h2 style={styles.title}>💳 Payment Portal</h2>
+    <div style={styles.pageWrapper}>
+      {/* Sidebar removed: history filter now on separate page */}
 
-      <div style={styles.searchSection}>
-        <div style={styles.searchBox}>
-          <input
-            type="text"
-            placeholder="🔍 Search by Name, ID, Email, Phone, or Address"
-            value={searchTerm}
-            onChange={(e) => setSearchTerm(e.target.value)}
-            style={styles.searchInput}
-          />
-          {!scannerActive ? (
-            <button onClick={startScanner} style={styles.scanButton}>
-              📷 Scan QR/Barcode
-            </button>
-          ) : (
-            <button onClick={stopScanner} style={{ ...styles.scanButton, backgroundColor: "#e74c3c" }}>
-              ❌ Stop Scanner
-            </button>
-          )}
-        </div>
+      {/* Main Content */}
+      <div style={styles.container}>
+        <h2 style={styles.title}>💳 Payment Portal</h2>
 
-        {scannerActive && (
-          <div style={styles.scannerContainer}>
-            <div id="qr-reader" style={styles.qrReader}></div>
-          </div>
-        )}
+        {/* Payment History Views removed: now on separate page */}
 
-        {filteredUsers.length > 0 && (
-          <div style={styles.resultsList}>
-            {filteredUsers.map((user) => (
-              <div
-                key={user.id}
-                style={styles.userCard}
-                onClick={() => handleUserSelect(user)}
-              >
-                <div style={styles.userInfo}>
-                  <h3 style={styles.userName}>{user.participantName || user.name}</h3>
-                  <p style={styles.userId}>ID: {user.uniqueId || user.studentId || user.id}</p>
-                  <p style={styles.userDetail}>
-                    📧 {user.email} | 📞 {user.contactFatherMobile || user.phone}
-                  </p>
-                  <p style={styles.userDetail}>📍 {user.residence || user.address}</p>
+        {/* Main Payment Portal UI */}
+        {sidebarView === "none" && (
+          <>
+            <div style={styles.searchSection}>
+              <div style={styles.searchBox}>
+                <input
+                  type="text"
+                  placeholder="🔍 Search by Name, ID, Email, Phone, or Address"
+                  value={searchTerm}
+                  onChange={(e) => setSearchTerm(e.target.value)}
+                  style={styles.searchInput}
+                />
+                {!scannerActive ? (
+                  <button onClick={startScanner} style={styles.scanButton}>
+                    📷 Scan QR/Barcode
+                  </button>
+                ) : (
+                  <button onClick={stopScanner} style={{ ...styles.scanButton, backgroundColor: "#e74c3c" }}>
+                    ❌ Stop Scanner
+                  </button>
+                )}
+              </div>
+
+              {scannerActive && (
+                <div style={styles.scannerContainer}>
+                  <div id="qr-reader" style={styles.qrReader}></div>
                 </div>
-                <div style={styles.feeStatus}>
-                  <span style={{
-                    ...styles.statusBadge,
-                    backgroundColor: user.feeStatus === "paid" ? "#28a745" : "#ffc107"
-                  }}>
-                    {user.feeStatus === "paid" ? "Paid" : "Pending"}
-                  </span>
+              )}
+
+              {filteredUsers.length > 0 && (
+                <div style={styles.resultsList}>
+                  {filteredUsers.map((user) => (
+                    <div
+                      key={user.id}
+                      style={styles.userCard}
+                      onClick={() => handleUserSelect(user)}
+                    >
+                      <div style={styles.userInfo}>
+                        <h3 style={styles.userName}>{user.participantName || user.name}</h3>
+                        <p style={styles.userId}>ID: {user.uniqueId || user.studentId || user.id}</p>
+                        <p style={styles.userDetail}>
+                          📧 {user.email} | 📞 {user.contactFatherMobile || user.phone}
+                        </p>
+                        <p style={styles.userDetail}>📍 {user.residence || user.address}</p>
+                      </div>
+                      <div style={styles.feeStatus}>
+                        <span style={{
+                          ...styles.statusBadge,
+                          backgroundColor: user.feeStatus === "paid" ? "#28a745" : "#ffc107"
+                        }}>
+                          {user.feeStatus === "paid" ? "Paid" : "Pending"}
+                        </span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+
+            {showPopup && selectedUser && (
+              <div style={styles.overlay} onClick={closePopup}>
+                <div style={styles.popup} onClick={(e) => e.stopPropagation()}>
+                  <h3 style={styles.popupTitle}>💳 Record Payment</h3>
+                  <div style={styles.popupContent}>
+                    <div style={styles.popupUserInfo}>
+                      <div style={styles.infoRow}>
+                        <strong style={styles.infoLabel}>Name:</strong>
+                        <span style={styles.infoValue}>{selectedUser.participantName || selectedUser.name}</span>
+                      </div>
+                      <div style={styles.infoRow}>
+                        <strong style={styles.infoLabel}>ID:</strong>
+                        <span style={styles.infoValue}>{selectedUser.uniqueId || selectedUser.studentId || selectedUser.id}</span>
+                      </div>
+                      <div style={styles.infoRow}>
+                        <strong style={styles.infoLabel}>Email:</strong>
+                        <span style={styles.infoValue}>{selectedUser.email}</span>
+                      </div>
+                      <div style={styles.infoRow}>
+                        <strong style={styles.infoLabel}>Phone:</strong>
+                        <span style={styles.infoValue}>{selectedUser.primaryContactNumber || selectedUser.contactFatherMobile || selectedUser.phone}</span>
+                      </div>
+                      <div style={styles.infoRow}>
+                        <strong style={styles.infoLabel}>Current Status:</strong>
+                        <span style={{
+                          padding: "4px 12px",
+                          borderRadius: "12px",
+                          backgroundColor: selectedUser.feeStatus === "paid" ? "#28a745" : "#ffc107",
+                          color: "#fff",
+                          fontSize: "12px",
+                          fontWeight: "bold"
+                        }}>
+                          {selectedUser.feeStatus === "paid" ? "Paid" : "Pending"}
+                        </span>
+                      </div>
+                    </div>
+                    <div style={styles.amountSection}>
+                      <label style={styles.label}>Payment Amount (AED)</label>
+                      <input
+                        type="number"
+                        value={paymentAmount}
+                        onChange={(e) => setPaymentAmount(Number(e.target.value))}
+                        style={styles.amountInput}
+                      />
+                    </div>
+                    <div style={styles.popupButtons}>
+                      <button onClick={handlePayment} style={styles.payButton}>
+                        ✅ Confirm Payment
+                      </button>
+                      <button onClick={closePopup} style={styles.cancelButton}>
+                        ❌ Cancel
+                      </button>
+                    </div>
+                  </div>
                 </div>
               </div>
-            ))}
-          </div>
+            )}
+          </>
         )}
       </div>
-
-      {showPopup && selectedUser && (
-        <div style={styles.overlay} onClick={closePopup}>
-          <div style={styles.popup} onClick={(e) => e.stopPropagation()}>
-            <h3 style={styles.popupTitle}>💳 Record Payment</h3>
-            <div style={styles.popupContent}>
-              <div style={styles.popupUserInfo}>
-                <div style={styles.infoRow}>
-                  <strong style={styles.infoLabel}>Name:</strong>
-                  <span style={styles.infoValue}>{selectedUser.participantName || selectedUser.name}</span>
-                </div>
-                <div style={styles.infoRow}>
-                  <strong style={styles.infoLabel}>ID:</strong>
-                  <span style={styles.infoValue}>{selectedUser.uniqueId || selectedUser.studentId || selectedUser.id}</span>
-                </div>
-                <div style={styles.infoRow}>
-                  <strong style={styles.infoLabel}>Email:</strong>
-                  <span style={styles.infoValue}>{selectedUser.email}</span>
-                </div>
-                <div style={styles.infoRow}>
-                  <strong style={styles.infoLabel}>Phone:</strong>
-                  <span style={styles.infoValue}>{selectedUser.primaryContactNumber || selectedUser.contactFatherMobile || selectedUser.phone}</span>
-                </div>
-                <div style={styles.infoRow}>
-                  <strong style={styles.infoLabel}>Current Status:</strong>
-                  <span style={{
-                    padding: "4px 12px",
-                    borderRadius: "12px",
-                    backgroundColor: selectedUser.feeStatus === "paid" ? "#28a745" : "#ffc107",
-                    color: "#fff",
-                    fontSize: "12px",
-                    fontWeight: "bold"
-                  }}>
-                    {selectedUser.feeStatus === "paid" ? "Paid" : "Pending"}
-                  </span>
-                </div>
-              </div>
-              <div style={styles.amountSection}>
-                <label style={styles.label}>Payment Amount (AED)</label>
-                <input
-                  type="number"
-                  value={paymentAmount}
-                  onChange={(e) => setPaymentAmount(Number(e.target.value))}
-                  style={styles.amountInput}
-                />
-              </div>
-              <div style={styles.popupButtons}>
-                <button onClick={handlePayment} style={styles.payButton}>
-                  ✅ Confirm Payment
-                </button>
-                <button onClick={closePopup} style={styles.cancelButton}>
-                  ❌ Cancel
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 };
 
+// Sidebar and layout styles
 const styles = {
+  pageWrapper: {
+    display: "flex",
+    minHeight: "100vh",
+    background: "#f4f4f4"
+  },
+  sidebar: {
+    width: 220,
+    background: "#fff",
+    borderRight: "2px solid #eee",
+    padding: "32px 16px 16px 16px",
+    display: "flex",
+    flexDirection: "column",
+    gap: 16,
+    minHeight: "100vh"
+  },
+  sidebarTitle: {
+    fontSize: 20,
+    color: "#6c3483",
+    marginBottom: 24,
+    textAlign: "center"
+  },
+  sidebarButton: {
+    padding: "12px 18px",
+    border: "2px solid #6c3483",
+    borderRadius: 8,
+    fontSize: 16,
+    fontWeight: "bold",
+    marginBottom: 10,
+    cursor: "pointer",
+    transition: "all 0.2s",
+    outline: "none",
+    background: "#fff",
+    color: "#6c3483"
+  },
   container: {
+    flex: 1,
     padding: 20,
     fontFamily: "Arial, sans-serif",
     maxWidth: 1200,
