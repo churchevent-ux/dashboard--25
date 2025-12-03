@@ -27,6 +27,7 @@ const Sidebar = () => {
     { icon: "☕", text: "Break", path: "/admin/break" },
     // { icon: "🎯", text: "Teams", path: "/admin/Teams" },
     { icon:<FaHandsHelping />,text: "Volunteers", path: "/admin/volunteers" },
+    { icon: "📧", text: "Send Email", path: "/admin/send-email" },
     { icon: "🔔", text: "Notifications", path: "/admin/notifications" },
     { icon: "⚙️", text: "Settings", path: "/admin/settings" },
     { icon: "🗂️", text: "Payment History", path: "/admin/payment-history" },
